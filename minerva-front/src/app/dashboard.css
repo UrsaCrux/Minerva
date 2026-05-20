@@ -1040,3 +1040,60 @@
     border-color: rgba(159, 163, 255, 0.35);
     color: var(--primary);
 }
+
+/* ── Mobile Tab Controls & Layout Redesign ── */
+.db_mobile_tabs {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    .db_mobile_tabs {
+        display: flex;
+        background-color: var(--surface-container-low);
+        border: var(--ghost-border);
+        border-radius: 20px;
+        padding: 3px;
+        gap: 4px;
+        width: fit-content;
+    }
+    
+    .db_tab_btn {
+        font-family: var(--font-body);
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--on-surface-variant);
+        background: none;
+        border: none;
+        padding: 6px 14px;
+        border-radius: 16px;
+        cursor: pointer;
+        transition: background-color 0.2s, color 0.2s;
+    }
+    
+    .db_tab_btn:hover {
+        color: var(--on-surface);
+    }
+    
+    .db_tab_btn.active {
+        background: var(--gradient-primary);
+        color: var(--on-primary);
+    }
+    
+    .home_grid_mobile_scroll {
+        height: auto !important;
+        overflow-y: auto !important;
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 20px !important;
+        padding-bottom: 24px;
+        flex: none !important;
+    }
+    
+    .home_grid_mobile_calendar {
+        height: calc(100vh - 180px) !important;
+        overflow: hidden !important;
+        display: flex !important;
+        flex-direction: column !important;
+        flex: 1 !important;
+    }
+}

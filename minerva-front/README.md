@@ -18,6 +18,12 @@ The primary landing screen. It displays your immediate telemetry.
 
 *To use:* Here you can quickly gather actionable intelligence from upcoming events, your assigned critical tasks, and organizational news. The layout champions asymmetry and breathing room—core tenets of our design philosophy.
 
+- **Mobile Viewport Optimization:** 
+  On mobile viewports (<= 768px), the layout automatically transitions to a custom tabbed navigation:
+  - **Inicio Tab:** Stacks dashboard modules vertically with natural scrolling to optimize reading flow. Modules are ordered as follows: *Tus Asignaciones* (Critical Tasks), *Próximos Eventos* (Upcoming Events), and *Anuncios* (News & Announcements).
+  - **Calendario Tab:** Shows a dedicated, full-screen rendering of the *CalendarView* to avoid clipping, allowing team members to view and interact with events seamlessly on smaller devices.
+  - **Embedded Attendance stats:** The separate attendance card is hidden on mobile, and the attendance percentage is embedded as a sleek, low-noise telemetry chip inside the *Upcoming Events* card header.
+
 ### 3. Task Workflows (Tareas)
 A sophisticated view mapping dependencies across system tasks.
 ![Tareas Pipeline](https://github.com/UrsaCrux/Minerva/blob/feature/progresos/minerva-front/public/screenshots/tareas_page_real_1775338643720.png?raw=true)
