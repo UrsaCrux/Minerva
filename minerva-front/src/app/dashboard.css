@@ -1080,13 +1080,27 @@
     }
     
     .home_grid_mobile_scroll {
-        height: auto !important;
-        overflow-y: auto !important;
+        height: 100% !important;
+        overflow: hidden !important;
         display: flex !important;
         flex-direction: column !important;
-        gap: 20px !important;
-        padding-bottom: 24px;
-        flex: none !important;
+        gap: 16px !important;
+        flex: 1 !important;
+    }
+    
+    .home_grid_mobile_scroll .db_col_assigned {
+        height: 30vh !important;
+        flex-shrink: 0 !important;
+    }
+    
+    .home_grid_mobile_scroll .db_col_eventos {
+        height: auto !important;
+        flex-shrink: 0 !important;
+    }
+    
+    .home_grid_mobile_scroll .db_col_anuncios {
+        flex: 1 !important;
+        min-height: 0 !important;
     }
     
     .home_grid_mobile_calendar {

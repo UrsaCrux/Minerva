@@ -51,7 +51,7 @@ export default function Home() {
   }, [])
 
   return (
-    <div style={isMobile && activeTab === "inicio" ? { height: 'auto', display: 'flex', flexDirection: 'column' } : { height: 'calc(100vh - 120px)', display: 'flex', flexDirection: 'column' }}>
+    <div style={{ height: 'calc(100vh - 120px)', display: 'flex', flexDirection: 'column' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexShrink: 0 }}>
         <h1 style={{ fontFamily: "var(--font-display)", fontSize: "1.5rem", fontWeight: 700, color: "var(--on-surface)", margin: 0 }}>
           Inicio
