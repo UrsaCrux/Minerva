@@ -18,13 +18,19 @@ const PAGE_LABELS = {
 }
 
 export default function UserLayout({ children }) {
-  const [sidebarOpen, setSidebarOpen] = useState(true)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [navItems, setNavItems] = useState([
     { label: "Inicio", icon: <MdHome size={18} />, href: "/" },
     { label: "Tareas", icon: <MdAssignment size={18} />, href: "/tareas" },
   ])
   const router = useRouter()
   const pathname = usePathname()
+
+  useEffect(() => {
+    if (window.innerWidth > 768) {
+      setSidebarOpen(true)
+    }
+  }, [])
 
 
   useEffect(() => {

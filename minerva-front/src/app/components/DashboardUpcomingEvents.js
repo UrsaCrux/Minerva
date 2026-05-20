@@ -1,7 +1,7 @@
 "use client"
 import { useMemo } from "react"
 
-export default function DashboardUpcomingEvents({ userId, eventos }) {
+export default function DashboardUpcomingEvents({ userId, eventos, asistenciaStats }) {
     const upcomingEventos = useMemo(() => {
         if (!eventos || eventos.length === 0) return []
         const now = new Date()
@@ -15,7 +15,26 @@ export default function DashboardUpcomingEvents({ userId, eventos }) {
 
     return (
         <div className="home_card db_col_eventos">
-            <h2 className="db_card_title" style={{ marginBottom: 12 }}>Próximos Eventos</h2>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, flexWrap: 'wrap', gap: 8 }}>
+                <h2 className="db_card_title" style={{ margin: 0 }}>Próximos Eventos</h2>
+                {asistenciaStats && (
+                    <div className="telemetry_chip" style={{
+                        fontSize: '0.8rem',
+                        padding: '4px 8px',
+                        borderRadius: '4px',
+                        background: 'var(--surface-container-high)',
+                        border: 'var(--ghost-border)',
+                        color: 'var(--secondary)',
+                        fontFamily: 'var(--font-body)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 6
+                    }}>
+                        <span style={{ color: 'var(--on-surface-variant)' }}>Asistencia:</span>
+                        <span style={{ fontWeight: 600 }}>{asistenciaStats.percentage}%</span>
+                    </div>
+                )}
+            </div>
             <div className="db_scroll_list">
                 {!eventos ? (
                     <p style={{ color: "var(--on-surface-variant)", fontSize: "0.9rem" }}>Cargando eventos...</p>
