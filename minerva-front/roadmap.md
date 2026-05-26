@@ -10,6 +10,9 @@
 - [x] clicking empty canvas deselects the active task
 - [x] completed task dialog header shows teal gradient + "Tarea completada" banner
 - [x] completed task tooltip shows teal tint + completion banner
+- [x] implement Phase 1 of Unified Task List View (MVP list toggle, lazy-loaded completed caching, user-assigned row highlights)
+- [ ] implement Phase 2 of Unified Task List View (Search telemetry, filtering, sorting, and parent-goal/commission/priority grouping)
+- [ ] implement Phase 3 of Unified Task List View (Inline quick-actions, view persistence, drag-drop sorting)
 
 
 ## Manejar las finanzas del club

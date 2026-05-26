@@ -241,6 +241,30 @@ export async function getTeams() {
 }
 
 /**
+ * Fetches all active tasks (status != completado) with profiles and participant relations.
+ */
+export async function getActiveTasksWithProfiles() {
+    const { data, error } = await supaClient
+        .from("tasks")
+        .select("*, assigned_to_profile:assigned_to(id, full_name, username, avatar_url), tasks_profiles(id_profile, profiles:id_profile(id, full_name, username, avatar_url))")
+        .neq("status", "completado")
+        .order("created_at")
+    return { tasks: data ?? [], error }
+}
+
+/**
+ * Fetches all completed tasks (status == completado) with profiles and participant relations.
+ */
+export async function getCompletedTasksWithProfiles() {
+    const { data, error } = await supaClient
+        .from("tasks")
+        .select("*, assigned_to_profile:assigned_to(id, full_name, username, avatar_url), tasks_profiles(id_profile, profiles:id_profile(id, full_name, username, avatar_url))")
+        .eq("status", "completado")
+        .order("created_at")
+    return { tasks: data ?? [], error }
+}
+
+/**
  * Fetches tasks that are "Goals" (have no unlocking task above them, i.e., desbloquea is NULL).
  */
 export async function getGoalTasks() {

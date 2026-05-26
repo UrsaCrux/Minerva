@@ -243,7 +243,14 @@ const PRIORITY_META = {
 // Define nodeTypes outside the component to prevent React re-renders
 const nodeTypes = { taskNode: TaskNode }
 
-export default function TaskFlowchart() {
+export default function TaskFlowchart({
+    externalTasks,
+    externalTeams,
+    externalProfiles,
+    externalShowCompleted,
+    externalOnTaskUpdated,
+    externalOnTaskCreated
+}) {
     const [tasks, setTasks] = useState([])
     const [teams, setTeams] = useState([])
     const [selectedTask, setSelectedTask] = useState(null)
@@ -259,11 +266,88 @@ export default function TaskFlowchart() {
     const [expandedNodes, setExpandedNodes] = useState(new Set())
     const [toast, setToast] = useState({ open: false, message: "", severity: "success" })
 
-    // Load initial data
+    // Sync external props with local states dynamically
     useEffect(() => {
-        loadInitialData()
+        if (externalTeams && externalTeams.length > 0) {
+            setTeams(externalTeams)
+        }
+    }, [externalTeams])
+
+    useEffect(() => {
+        if (externalProfiles && externalProfiles.length > 0) {
+            setProfiles(externalProfiles)
+        }
+    }, [externalProfiles])
+
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0) {
+            setTasks(externalTasks)
+            // Update node tasks in-place to keep them synchronized without resetting positions
+            setNodes(nds => {
+                const updated = nds.map(n => {
+                    const extTask = externalTasks.find(t => t.id.toString() === n.id)
+                    if (extTask) {
+                        return {
+                            ...n,
+                            data: { ...n.data, label: extTask.title, task: extTask }
+                        }
+                    }
+                    return n
+                })
+
+                // Identify root goals from externalTasks that are not in the graph nodes
+                const goals = externalTasks.filter(t => t.desbloquea === null)
+                const newNodes = []
+                goals.forEach((task, index) => {
+                    if (!updated.some(n => n.id === task.id.toString())) {
+                        newNodes.push(buildNode(
+                            task,
+                            { x: (updated.length + newNodes.length) * 250, y: 0 },
+                            externalTeams || teams,
+                            externalProfiles || profiles
+                        ))
+                    }
+                })
+
+                if (newNodes.length > 0) {
+                    return resolveCollisions([...updated, ...newNodes], {
+                        maxIterations: Infinity,
+                        overlapThreshold: 0.5,
+                        margin: 15,
+                    })
+                }
+                return updated
+            })
+        }
+    }, [externalTasks])
+
+    useEffect(() => {
+        if (externalShowCompleted !== undefined) {
+            setShowCompleted(externalShowCompleted)
+        }
+    }, [externalShowCompleted])
+
+    // Load initial data or populate from external props
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0) {
+            // Build root goals initially from external tasks
+            const goals = externalTasks.filter(t => t.desbloquea === null)
+            const initialNodes = goals.map((task, index) => buildNode(task, { x: index * 250, y: 0 }, externalTeams || teams, externalProfiles || profiles))
+            setNodes(initialNodes)
+        } else {
+            loadInitialData()
+        }
         checkPermissions()
     }, [])
+
+    // Synchronize goals if externalTasks becomes loaded after mounting
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0 && nodes.length === 0) {
+            const goals = externalTasks.filter(t => t.desbloquea === null)
+            const initialNodes = goals.map((task, index) => buildNode(task, { x: index * 250, y: 0 }, externalTeams || teams, externalProfiles || profiles))
+            setNodes(initialNodes)
+        }
+    }, [externalTasks, nodes.length])
 
     async function checkPermissions() {
         const has = await hasPermiso(3)
@@ -296,6 +380,11 @@ export default function TaskFlowchart() {
         setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t))
         // Deselect if completing the currently selected task (it will be hidden)
         if (updatedTask.status === "completado") setSelectedTask(null)
+
+        // Propagate updates to external parent state
+        if (externalOnTaskUpdated) {
+            externalOnTaskUpdated(updatedTask)
+        }
     }
 
     // Keep selectedTaskId and canEdit fresh on every node whenever they change
@@ -581,6 +670,7 @@ export default function TaskFlowchart() {
                                 setExpandedNodes(new Set())
                                 setEdges([])
                                 await loadInitialData()
+                                if (externalOnTaskCreated) externalOnTaskCreated(newTask)
                                 return
                             }
 
@@ -596,6 +686,7 @@ export default function TaskFlowchart() {
                                 animated: true
                             }
                             setEdges(prev => [...prev, newEdge])
+                            if (externalOnTaskCreated) externalOnTaskCreated(newTask)
                         }}
                         teams={teams}
                         profiles={profiles}

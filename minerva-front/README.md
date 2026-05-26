@@ -25,14 +25,17 @@ The primary landing screen. It displays your immediate telemetry.
   - **Embedded Attendance stats:** The separate attendance card is hidden on mobile, and the attendance percentage is embedded as a sleek, low-noise telemetry chip inside the *Upcoming Events* card header.
 
 ### 3. Task Workflows (Tareas)
-A sophisticated view mapping dependencies across system tasks.
-![Tareas Pipeline](https://github.com/UrsaCrux/Minerva/blob/feature/progresos/minerva-front/public/screenshots/tareas_page_real_1775338643720.png?raw=true)
+A sophisticated view mapping dependencies across system tasks. It supports dual viewing modes viewable via a premium control panel switcher:
 
-*To use:* Tasks present themselves based on the completion of subtask hierarchies. Interactive nodes handle team assignments (Responsable vs. Participante) and display real-time user avatars on node progression. Statuses leverage our "No-line" `primary` glowing aesthetics.
+1. **Diagrama (Flowchart):** A dynamic graphical viewport representing subtask dependencies, unlocking root goal nodes upon pre-requisite completion.
+2. **Lista (List View):** A high-performance flat table consolidating active tasks in one view for efficient assessment, designed with clean tonal layering and no hard divider lines.
 
-- **Select / Deselect:** Click a node to select it (glowing outline). Click empty canvas space to deselect.
-- **Expand subtasks:** Clicking a selected node fetches and renders its prerequisite subtasks below it.
-- **Mostrar completadas toggle:** A pill toggle in the floating action panel controls visibility of completed tasks. OFF by default to keep the flowchart uncluttered. When ON, completed nodes appear as translucent ghosts (low opacity + desaturated) so past progress is visible without overwhelming active work.
+*To use:*
+- **View Toggle:** Click the sliding pill switcher in the top panel to switch seamlessly between Diagram and List view.
+- **Completed Tasks & Caching:** Both views hide completed tasks by default. Clicking the "Completadas" switch lazily fetches completed tasks from the database and merges them into state, caching them locally to prevent redundant queries. Completed tasks render as "ghosts" with 38% opacity and desaturation.
+- **My Tasks ("Mi Misión"):** Tasks where you are either the main assignee (`assigned_to`) or a participant (`tasks_profiles`) are automatically highlighted in the list view with a glowing purple left-border and a "Mi Misión" indicator badge.
+- **Details Integration:** In both views, clicking a task launches the unified `TaskDetailsDialog` to add progress updates, assign participants, or trigger completion.
+- **Flowchart Selection:** In Diagram mode, click a node to select it, click empty space to deselect, and click a selected node to dynamically expand its prerequisite subtree.
 
 ### 4. Events Calendar (Eventos)
 A massive, orbital timeline and event planner spanning the organization.
