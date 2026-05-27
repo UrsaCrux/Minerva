@@ -752,6 +752,18 @@ export async function completeTask(taskId) {
 }
 
 /**
+ * Hard-deletes a task by ID. Cascade rules handle subtasks and participants.
+ * @param {number} taskId
+ */
+export async function deleteTask(taskId) {
+    const { error } = await supaClient
+        .from("tasks")
+        .delete()
+        .eq("id", taskId)
+    return { error }
+}
+
+/**
  * Client-side check: returns true if all subtasks of a task are completed.
  * @param {number} taskId
  */
@@ -764,6 +776,88 @@ export async function canCompleteTask(taskId) {
 
     if (error) return false
     return data.length === 0
+}
+
+/**
+ * Returns true if current user can delete a task.
+ * Allowed: assignee of the task OR has permiso 3 (control sobre tareas).
+ * @param {number} taskId
+ */
+export async function canDeleteTask(taskId) {
+    const { data: { session } } = await supaClient.auth.getSession()
+    const userId = session?.user?.id
+    if (!userId) return false
+
+    const [{ data: task }, isAdmin] = await Promise.all([
+        supaClient.from("tasks").select("assigned_to").eq("id", taskId).maybeSingle(),
+        hasPermiso(3),
+    ])
+
+    return isAdmin || task?.assigned_to === userId
+}
+
+/**
+ * Returns true if current user can edit a task.
+ * Mirrors the three DB UPDATE RLS policies:
+ *   1. Permiso 3 — can edit any task.
+ *   2. Lider of the task's team — can edit tasks in their team.
+ *   3. Task is in get_user_task_chain: directly assigned to user, or a prerequisite
+ *      (desbloquea chain) that feeds into a task assigned to the user.
+ * @param {number} taskId
+ */
+export async function canEditTask(taskId) {
+    const { data: { session } } = await supaClient.auth.getSession()
+    const userId = session?.user?.id
+    if (!userId) return false
+
+    const [isAdmin, { data: task }] = await Promise.all([
+        hasPermiso(3),
+        supaClient.from("tasks").select("assigned_to, team_id, desbloquea").eq("id", taskId).maybeSingle(),
+    ])
+
+    if (isAdmin) return true
+    if (!task) return false
+
+    // Policy 3: check task chain (assigned directly, or prereq of an assigned task)
+    if (await isInUserTaskChain(taskId, userId)) return true
+
+    // Policy 2: team leader of the task's team
+    if (task.team_id) {
+        const { data: membership } = await supaClient
+            .from("team_members")
+            .select("role")
+            .eq("user_id", userId)
+            .eq("team_id", task.team_id)
+            .maybeSingle()
+        if (membership?.role === "lider") return true
+    }
+
+    return false
+}
+
+/**
+ * Replicates get_user_task_chain(userId) logic client-side.
+ * Walks the desbloquea chain upward from taskId; returns true if
+ * taskId itself or any ancestor in the chain is assigned to userId.
+ * @param {number} taskId
+ * @param {string} userId
+ */
+async function isInUserTaskChain(taskId, userId) {
+    let currentId = taskId
+    // Guard against infinite loops in malformed data
+    const visited = new Set()
+    while (currentId != null && !visited.has(currentId)) {
+        visited.add(currentId)
+        const { data: t } = await supaClient
+            .from("tasks")
+            .select("assigned_to, desbloquea")
+            .eq("id", currentId)
+            .maybeSingle()
+        if (!t) return false
+        if (t.assigned_to === userId) return true
+        currentId = t.desbloquea
+    }
+    return false
 }
 
 // ── Informes (Meeting Reports) ──

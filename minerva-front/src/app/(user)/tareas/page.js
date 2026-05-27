@@ -30,7 +30,7 @@ export default function TareasPage() {
     
     // List-specific states
     const [sortBy, setSortBy] = useState("fecha_creacion") // "prioridad" | "fecha_creacion" | "titulo"
-    const [groupBy, setGroupBy] = useState("ninguno") // "ninguno" | "comision" | "prioridad" | "objetivo"
+    const [groupBy, setGroupBy] = useState("comision") // "comision" | "prioridad" | "objetivo"
 
     // Load initial active tasks and metadata
     useEffect(() => {
@@ -83,6 +83,10 @@ export default function TareasPage() {
 
     // Shared handlers
     const handleTaskUpdated = useCallback((updatedTask) => {
+        if (updatedTask._deleted) {
+            setTasks(prev => prev.filter(t => t.id !== updatedTask.id))
+            return
+        }
         setTasks(prev => {
             const index = prev.findIndex(t => t.id === updatedTask.id)
             if (index > -1) {
@@ -92,6 +96,10 @@ export default function TareasPage() {
             }
             return [...prev, updatedTask]
         })
+    }, [])
+
+    const handleTaskDeleted = useCallback((taskId) => {
+        setTasks(prev => prev.filter(t => t.id !== taskId))
     }, [])
 
     const handleTaskCreated = useCallback((createdTask) => {
@@ -223,42 +231,39 @@ export default function TareasPage() {
                     </div>
                 </div>
             </div>
-            {/* Poner el sorting y agrupamiento abajo, queda 100% consistente el control panel */}
-            <div style={{padding: "10px"}}>
-                {/* List-Specific Controls (Sorting & Grouping) */}
-                {viewMode === "lista" && (
-                    <div className="tareas_list_controls_group">
-                        {/* Sort Selector */}
-                        <div className="tareas_filter_select_wrapper">
-                            <MdSort size={14} className="tareas_select_icon" />
-                            <select
-                                value={sortBy}
-                                onChange={(e) => setSortBy(e.target.value)}
-                                className="tareas_cockpit_select tareas_cockpit_select--highlight"
-                            >
-                                <option value="fecha_creacion">Ordenar: Fecha</option>
-                                <option value="prioridad">Ordenar: Prioridad</option>
-                                <option value="titulo">Ordenar: Título</option>
-                            </select>
-                        </div>
-
-                        {/* Grouping Selector */}
-                        <div className="tareas_filter_select_wrapper">
-                            <MdGridView size={14} className="tareas_select_icon" />
-                            <select
-                                value={groupBy}
-                                onChange={(e) => setGroupBy(e.target.value)}
-                                className="tareas_cockpit_select tareas_cockpit_select--highlight"
-                            >
-                                <option value="ninguno">Agrupar: Ninguno</option>
-                                <option value="comision">Agrupar: Comisión</option>
-                                <option value="prioridad">Agrupar: Prioridad</option>
-                                <option value="objetivo">Agrupar: Objetivo</option>
-                            </select>
-                        </div>
+            {/* List-Specific Controls — cockpit secondary sub-panel */}
+            {viewMode === "lista" && (
+                <div className="tareas_list_subpanel">
+                    <span className="tareas_list_subpanel_label">Vista</span>
+                    {/* Sort Selector */}
+                    <div className="tareas_filter_select_wrapper">
+                        <MdSort size={14} className="tareas_select_icon" />
+                        <select
+                            value={sortBy}
+                            onChange={(e) => setSortBy(e.target.value)}
+                            className="tareas_cockpit_select tareas_cockpit_select--highlight"
+                        >
+                            <option value="fecha_creacion">Ordenar: Fecha</option>
+                            <option value="prioridad">Ordenar: Prioridad</option>
+                            <option value="titulo">Ordenar: Título</option>
+                        </select>
                     </div>
-                )}
-            </div>
+
+                    {/* Grouping Selector */}
+                    <div className="tareas_filter_select_wrapper">
+                        <MdGridView size={14} className="tareas_select_icon" />
+                        <select
+                            value={groupBy}
+                            onChange={(e) => setGroupBy(e.target.value)}
+                            className="tareas_cockpit_select tareas_cockpit_select--highlight"
+                        >
+                            <option value="comision">Agrupar: Comisión</option>
+                            <option value="prioridad">Agrupar: Prioridad</option>
+                            <option value="objetivo">Agrupar: Objetivo</option>
+                        </select>
+                    </div>
+                </div>
+            )}
                 
             {/* View Render Area */}
             <div className="tareas_view_content">
@@ -284,6 +289,7 @@ export default function TareasPage() {
                         profiles={profiles}
                         showCompleted={showCompleted}
                         onTaskUpdated={handleTaskUpdated}
+                        onTaskDeleted={handleTaskDeleted}
                         onTaskCreated={handleTaskCreated}
                         currentUserId={currentUserId}
                         searchQuery={searchQuery}

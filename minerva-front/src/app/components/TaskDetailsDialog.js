@@ -1,7 +1,8 @@
 import { useState, useEffect } from "react"
-import { getTaskProgresos, createProgreso, completeTask, canCompleteTask } from "../utils/supa"
-import { MdClose, MdAdd, MdCheckCircle, MdDoneAll } from "react-icons/md"
+import { getTaskProgresos, createProgreso, completeTask, canCompleteTask, deleteTask, canDeleteTask, canEditTask } from "../utils/supa"
+import { MdClose, MdAdd, MdCheckCircle, MdDoneAll, MdDeleteOutline, MdWarningAmber, MdEdit } from "react-icons/md"
 import { Button, Dialog, DialogContent, DialogActions, CircularProgress } from "@mui/material"
+import EditTaskModal from "./EditTaskModal"
 
 const MIN_TITULO_LENGTH = 3
 
@@ -37,7 +38,7 @@ const PRIORITY_META = {
     "3": { label: "Baja", color: "#9fa3ff", bg: "rgba(159,163,255,0.10)" },
 }
 
-export default function TaskDetailsDialog({ task, onClose, teams, userId, onTaskUpdated }) {
+export default function TaskDetailsDialog({ task, onClose, teams, profiles = [], userId, onTaskUpdated, onTaskDeleted }) {
     const [progresos, setProgresos] = useState([])
     const [loading, setLoading] = useState(true)
     const [showForm, setShowForm] = useState(false)
@@ -46,6 +47,11 @@ export default function TaskDetailsDialog({ task, onClose, teams, userId, onTask
     const [submitting, setSubmitting] = useState(false)
     const [completable, setCompletable] = useState(false)
     const [completing, setCompleting] = useState(false)
+    const [canEdit, setCanEdit] = useState(false)
+    const [canDelete, setCanDelete] = useState(false)
+    const [showEditModal, setShowEditModal] = useState(false)
+    const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
+    const [deleting, setDeleting] = useState(false)
 
     const isCompleted = task.status === "completado"
 
@@ -53,13 +59,17 @@ export default function TaskDetailsDialog({ task, onClose, teams, userId, onTask
         let isMounted = true
         async function fetchData() {
             setLoading(true)
-            const [{ progresos: data }, canComplete] = await Promise.all([
+            const [{ progresos: data }, canComplete, deletable, editable] = await Promise.all([
                 getTaskProgresos(task.id),
                 canCompleteTask(task.id),
+                canDeleteTask(task.id),
+                canEditTask(task.id),
             ])
             if (isMounted) {
                 setProgresos(data || [])
                 setCompletable(canComplete)
+                setCanDelete(deletable)
+                setCanEdit(editable)
                 setLoading(false)
             }
         }
@@ -106,6 +116,21 @@ export default function TaskDetailsDialog({ task, onClose, teams, userId, onTask
         }
 
         if (onTaskUpdated && updated) onTaskUpdated(updated)
+        onClose()
+    }
+
+    async function handleDeleteConfirmed() {
+        setDeleting(true)
+        const { error } = await deleteTask(task.id)
+        setDeleting(false)
+
+        if (error) {
+            console.error("Error deleting task:", task.id, error)
+            alert("Error al eliminar: " + (error.message || "desconocido"))
+            return
+        }
+
+        if (onTaskDeleted) onTaskDeleted(task.id)
         onClose()
     }
 
@@ -292,7 +317,28 @@ export default function TaskDetailsDialog({ task, onClose, teams, userId, onTask
             </DialogContent>
 
             <DialogActions style={{ padding: "12px 24px 20px", gap: 8 }}>
+                {canDelete && (
+                    <button
+                        className="td_delete_btn"
+                        onClick={() => setShowDeleteConfirm(true)}
+                        title="Eliminar tarea"
+                    >
+                        <MdDeleteOutline size={18} />
+                        <span>Eliminar</span>
+                    </button>
+                )}
+                <div style={{ flex: 1 }} />
                 <Button onClick={onClose} variant="outlined" color="inherit">Cerrar</Button>
+                {canEdit && (
+                    <button
+                        className="td_edit_btn"
+                        onClick={() => setShowEditModal(true)}
+                        title="Editar tarea"
+                    >
+                        <MdEdit size={16} />
+                        <span>Editar</span>
+                    </button>
+                )}
                 {!isCompleted && (
                     <button
                         className={`td_complete_btn${!completable ? " td_complete_btn--disabled" : ""}`}
@@ -305,6 +351,52 @@ export default function TaskDetailsDialog({ task, onClose, teams, userId, onTask
                     </button>
                 )}
             </DialogActions>
+
+            {/* ── Edit Task Modal ── */}
+            {showEditModal && (
+                <EditTaskModal
+                    task={task}
+                    teams={teams}
+                    profiles={profiles}
+                    onClose={() => setShowEditModal(false)}
+                    onUpdated={(updatedTask) => {
+                        setShowEditModal(false)
+                        if (onTaskUpdated) onTaskUpdated(updatedTask)
+                        onClose()
+                    }}
+                />
+            )}
+
+            {/* ── Delete Confirmation Modal ── */}
+            {showDeleteConfirm && (
+                <div className="td_confirm_overlay" onClick={() => setShowDeleteConfirm(false)}>
+                    <div className="td_confirm_modal" onClick={e => e.stopPropagation()}>
+                        <div className="td_confirm_icon">
+                            <MdWarningAmber size={28} />
+                        </div>
+                        <div className="td_confirm_title">¿Eliminar tarea?</div>
+                        <div className="td_confirm_body">
+                            Esta acción es permanente. Se eliminarán también todos los progresos y subtareas asociadas.
+                        </div>
+                        <div className="td_confirm_actions">
+                            <button
+                                className="td_confirm_cancel_btn"
+                                onClick={() => setShowDeleteConfirm(false)}
+                                disabled={deleting}
+                            >
+                                Cancelar
+                            </button>
+                            <button
+                                className="td_confirm_delete_btn"
+                                onClick={handleDeleteConfirmed}
+                                disabled={deleting}
+                            >
+                                {deleting ? "Eliminando..." : "Sí, eliminar"}
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
         </Dialog>
     )
 }
