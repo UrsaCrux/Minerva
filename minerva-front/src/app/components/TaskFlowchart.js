@@ -249,7 +249,13 @@ export default function TaskFlowchart({
     externalProfiles,
     externalShowCompleted,
     externalOnTaskUpdated,
-    externalOnTaskCreated
+    externalOnTaskCreated,
+    searchQuery = "",
+    teamFilter = "todos",
+    priorityFilter = "todos",
+    statusFilter = "todos",
+    onlyMine = false,
+    currentUserId
 }) {
     const [tasks, setTasks] = useState([])
     const [teams, setTeams] = useState([])
@@ -557,21 +563,71 @@ export default function TaskFlowchart({
         })
     }
 
-    // Filter out completed nodes when toggle is OFF
-    const visibleNodes = showCompleted
-        ? nodes
-        : nodes.map(n => n.data?.task?.status === "completado"
-            ? { ...n, hidden: true }
-            : n
-        )
+    // Detect if current user is main assignee or participant
+    const isUserTask = useCallback((task) => {
+        if (!currentUserId) return false
+        if (task.assigned_to === currentUserId) return true
+        if (task.tasks_profiles && task.tasks_profiles.some(tp => tp.id_profile === currentUserId)) return true
+        return false
+    }, [currentUserId])
 
-    const visibleEdges = showCompleted
-        ? edges
-        : edges.filter(e => {
-            const srcHidden = nodes.find(n => n.id === e.source)?.data?.task?.status === "completado"
-            const tgtHidden = nodes.find(n => n.id === e.target)?.data?.task?.status === "completado"
-            return !srcHidden && !tgtHidden
+    const matchesFilters = useCallback((task) => {
+        if (!task) return false
+
+        // Completed visibility
+        if (!showCompleted && task.status === "completado") return false
+
+        // Search query match (title or description)
+        if (searchQuery.trim() !== "") {
+            const q = searchQuery.toLowerCase()
+            const matchTitle = task.title?.toLowerCase().includes(q)
+            const matchDesc = task.description?.toLowerCase().includes(q)
+            if (!matchTitle && !matchDesc) return false
+        }
+
+        // Team filter
+        if (teamFilter !== "todos" && task.team_id !== Number(teamFilter)) {
+            return false
+        }
+
+        // Priority filter
+        if (priorityFilter !== "todos" && task.priority !== Number(priorityFilter)) {
+            return false
+        }
+
+        // Status filter
+        if (statusFilter !== "todos" && task.status !== statusFilter) {
+            return false
+        }
+
+        // Only Mine filter
+        if (onlyMine && !isUserTask(task)) {
+            return false
+        }
+
+        return true
+    }, [showCompleted, searchQuery, teamFilter, priorityFilter, statusFilter, onlyMine, isUserTask])
+
+    // Filter nodes based on showCompleted and all cockpit filters
+    const visibleNodes = useMemo(() => {
+        return nodes.map(n => {
+            const task = n.data?.task
+            const matches = matchesFilters(task)
+            return {
+                ...n,
+                hidden: !matches
+            }
         })
+    }, [nodes, matchesFilters])
+
+    // Hide edges if either source or target node is hidden
+    const visibleEdges = useMemo(() => {
+        return edges.filter(e => {
+            const srcNode = visibleNodes.find(n => n.id === e.source)
+            const tgtNode = visibleNodes.find(n => n.id === e.target)
+            return srcNode && !srcNode.hidden && tgtNode && !tgtNode.hidden
+        })
+    }, [edges, visibleNodes])
 
     function handlePaneClick() {
         setSelectedTask(null)

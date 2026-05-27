@@ -109,61 +109,17 @@ export default function TareasPage() {
     return (
         <div className="tareas_viewport_container">
             {/* Unified Space Cockpit Control Panel */}
+            {/* Unified Space Cockpit Control Panel */}
+            {/* Unified Space Cockpit Control Panel */}
             <div className="tareas_header_cockpit">
-                <div className="tareas_header_meta_row">
-                    <div className="tareas_header_meta">
-                        <h1 className="tareas_header_title">Control de Operaciones</h1>
-                        <p className="tareas_header_subtitle">Visualización y gestión telemétrica de misiones y tareas</p>
-                    </div>
-
-                    <div className="tareas_header_controls">
-                        {/* View Switcher Toggle */}
-                        <div className="tareas_toggle_container">
-                            <button
-                                className={`tareas_toggle_btn ${viewMode === "diagrama" ? "tareas_toggle_btn--active" : ""}`}
-                                onClick={() => setViewMode("diagrama")}
-                                title="Vista de Diagrama de Flujo"
-                            >
-                                <MdInsertChartOutlined size={16} />
-                                <span>Diagrama</span>
-                            </button>
-                            <button
-                                className={`tareas_toggle_btn ${viewMode === "lista" ? "tareas_toggle_btn--active" : ""}`}
-                                onClick={() => setViewMode("lista")}
-                                title="Vista de Listado de Tareas"
-                            >
-                                <MdList size={18} />
-                                <span>Lista</span>
-                            </button>
-                        </div>
-
-                        {/* Show Completed Toggle */}
-                        <label className="flowchart_toggle_row tareas_header_completed_toggle" title="Mostrar tareas completadas">
-                            <span className="flowchart_toggle_label">
-                                <MdCheckCircleOutline size={15} />
-                                Completadas
-                            </span>
-                            <span
-                                className={`flowchart_toggle_switch ${showCompleted ? "flowchart_toggle_switch--on" : ""}`}
-                                role="switch"
-                                aria-checked={showCompleted}
-                                onClick={() => handleToggleCompleted(!showCompleted)}
-                            >
-                                <span className="flowchart_toggle_thumb" />
-                            </span>
-                            {loadingCompleted && <CircularProgress size={12} style={{ marginLeft: 6, color: "var(--secondary)" }} />}
-                        </label>
-                    </div>
-                </div>
-
-                {/* Subheader: Search & Filtering Cockpit Controls */}
-                <div className="tareas_header_filter_bar">
+                {/* Left Side: Search Telemetry & Filters (Flexing to take maximum space) */}
+                <div className="tareas_cockpit_left">
                     {/* Search Field */}
                     <div className="tareas_search_box">
                         <MdSearch className="tareas_search_icon" size={18} />
                         <input
                             type="text"
-                            placeholder="Escanear misión..."
+                            placeholder="Escanear tarea..."
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             className="tareas_search_input"
@@ -180,7 +136,7 @@ export default function TareasPage() {
                                 onChange={(e) => setTeamFilter(e.target.value)}
                                 className="tareas_cockpit_select"
                             >
-                                <option value="todos">Todas las comisiones</option>
+                                <option value="todos">Comisiones</option>
                                 {teams.map(t => (
                                     <option key={t.id} value={t.id}>{t.name}</option>
                                 ))}
@@ -195,10 +151,10 @@ export default function TareasPage() {
                                 onChange={(e) => setPriorityFilter(e.target.value)}
                                 className="tareas_cockpit_select"
                             >
-                                <option value="todos">Cualquier prioridad</option>
-                                <option value="1">Alta prioridad</option>
-                                <option value="2">Media prioridad</option>
-                                <option value="3">Baja prioridad</option>
+                                <option value="todos">Prioridad</option>
+                                <option value="1">Alta</option>
+                                <option value="2">Media</option>
+                                <option value="3">Baja</option>
                             </select>
                         </div>
 
@@ -210,7 +166,7 @@ export default function TareasPage() {
                                 onChange={(e) => setStatusFilter(e.target.value)}
                                 className="tareas_cockpit_select"
                             >
-                                <option value="todos">Cualquier estado</option>
+                                <option value="todos">Estado</option>
                                 <option value="pendiente">Pendiente</option>
                                 <option value="en_progreso">En progreso</option>
                                 {showCompleted && <option value="completado">Completada</option>}
@@ -223,46 +179,87 @@ export default function TareasPage() {
                             onClick={() => setOnlyMine(prev => !prev)}
                             title="Filtrar mis misiones asignadas"
                         >
-                            Mis Misiones
+                            Mis Tareas
                         </button>
                     </div>
+                </div>
+                
+                {/* Right Side: Stacked view mode and completed status toggles */}
+                <div className="tareas_header_controls">
+                    {/* Show Completed Toggle */}
+                    <label className="flowchart_toggle_row tareas_header_completed_toggle" title="Mostrar tareas completadas">
+                        <span className="flowchart_toggle_label">
+                            Completadas
+                        </span>
+                        <span
+                            className={`flowchart_toggle_switch ${showCompleted ? "flowchart_toggle_switch--on" : ""}`}
+                            role="switch"
+                            aria-checked={showCompleted}
+                            onClick={() => handleToggleCompleted(!showCompleted)}
+                        >
+                            <span className="flowchart_toggle_thumb" />
+                        </span>
+                        {loadingCompleted && <CircularProgress size={12} style={{ marginLeft: 6, color: "var(--secondary)" }} />}
+                    </label>
 
-                    {/* List-Specific Controls (Sorting & Grouping) */}
-                    {viewMode === "lista" && (
-                        <div className="tareas_list_controls_group">
-                            {/* Sort Selector */}
-                            <div className="tareas_filter_select_wrapper">
-                                <MdSort size={14} className="tareas_select_icon" />
-                                <select
-                                    value={sortBy}
-                                    onChange={(e) => setSortBy(e.target.value)}
-                                    className="tareas_cockpit_select tareas_cockpit_select--highlight"
-                                >
-                                    <option value="fecha_creacion">Ordenar: Fecha creación</option>
-                                    <option value="prioridad">Ordenar: Prioridad</option>
-                                    <option value="titulo">Ordenar: Título</option>
-                                </select>
-                            </div>
-
-                            {/* Grouping Selector */}
-                            <div className="tareas_filter_select_wrapper">
-                                <MdGridView size={14} className="tareas_select_icon" />
-                                <select
-                                    value={groupBy}
-                                    onChange={(e) => setGroupBy(e.target.value)}
-                                    className="tareas_cockpit_select tareas_cockpit_select--highlight"
-                                >
-                                    <option value="ninguno">Agrupar: Ninguno</option>
-                                    <option value="comision">Agrupar: Comisión</option>
-                                    <option value="prioridad">Agrupar: Prioridad</option>
-                                    <option value="objetivo">Agrupar: Objetivo Principal</option>
-                                </select>
-                            </div>
-                        </div>
-                    )}
+                    {/* View Switcher Toggle */}
+                    <div className="tareas_toggle_container">
+                        <button
+                            className={`tareas_toggle_btn ${viewMode === "diagrama" ? "tareas_toggle_btn--active" : ""}`}
+                            onClick={() => setViewMode("diagrama")}
+                            title="Vista de Diagrama"
+                        >
+                            <MdInsertChartOutlined size={16} />
+                            <span>Diagrama</span>
+                        </button>
+                        <button
+                            className={`tareas_toggle_btn ${viewMode === "lista" ? "tareas_toggle_btn--active" : ""}`}
+                            onClick={() => setViewMode("lista")}
+                            title="Vista de Lista"
+                        >
+                            <MdList size={18} />
+                            <span>Lista</span>
+                        </button>
+                    </div>
                 </div>
             </div>
+            {/* Poner el sorting y agrupamiento abajo, queda 100% consistente el control panel */}
+            <div style={{padding: "10px"}}>
+                {/* List-Specific Controls (Sorting & Grouping) */}
+                {viewMode === "lista" && (
+                    <div className="tareas_list_controls_group">
+                        {/* Sort Selector */}
+                        <div className="tareas_filter_select_wrapper">
+                            <MdSort size={14} className="tareas_select_icon" />
+                            <select
+                                value={sortBy}
+                                onChange={(e) => setSortBy(e.target.value)}
+                                className="tareas_cockpit_select tareas_cockpit_select--highlight"
+                            >
+                                <option value="fecha_creacion">Ordenar: Fecha</option>
+                                <option value="prioridad">Ordenar: Prioridad</option>
+                                <option value="titulo">Ordenar: Título</option>
+                            </select>
+                        </div>
 
+                        {/* Grouping Selector */}
+                        <div className="tareas_filter_select_wrapper">
+                            <MdGridView size={14} className="tareas_select_icon" />
+                            <select
+                                value={groupBy}
+                                onChange={(e) => setGroupBy(e.target.value)}
+                                className="tareas_cockpit_select tareas_cockpit_select--highlight"
+                            >
+                                <option value="ninguno">Agrupar: Ninguno</option>
+                                <option value="comision">Agrupar: Comisión</option>
+                                <option value="prioridad">Agrupar: Prioridad</option>
+                                <option value="objetivo">Agrupar: Objetivo</option>
+                            </select>
+                        </div>
+                    </div>
+                )}
+            </div>
+                
             {/* View Render Area */}
             <div className="tareas_view_content">
                 {viewMode === "diagrama" ? (
@@ -273,6 +270,12 @@ export default function TareasPage() {
                         externalShowCompleted={showCompleted}
                         externalOnTaskUpdated={handleTaskUpdated}
                         externalOnTaskCreated={handleTaskCreated}
+                        searchQuery={searchQuery}
+                        teamFilter={teamFilter}
+                        priorityFilter={priorityFilter}
+                        statusFilter={statusFilter}
+                        onlyMine={onlyMine}
+                        currentUserId={currentUserId}
                     />
                 ) : (
                     <TaskList

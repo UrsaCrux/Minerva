@@ -1,5 +1,5 @@
 "use client"
-import { useState, useMemo } from "react"
+import { useState, useMemo, useCallback } from "react"
 import { MdCheckCircle, MdCheckCircleOutline, MdPriorityHigh, MdPeople, MdKeyboardArrowDown, MdKeyboardArrowUp } from "react-icons/md"
 import TaskDetailsDialog from "./TaskDetailsDialog"
 import ProfileAvatar from "./ProfileAvatar"
