@@ -522,7 +522,7 @@
     top: calc(100% + 8px);
     right: 0;
     width: 290px;
-    background: rgba(35, 35, 64, 0.75);
+    background: rgba(35, 35, 64, 1);
     backdrop-filter: blur(20px);
     -webkit-backdrop-filter: blur(20px);
     border: var(--ghost-border);

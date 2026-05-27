@@ -9,6 +9,7 @@ import '../tareas.css';
 import { resolveCollisions } from './resolveCollisions';
 import { Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, MenuItem, Select, FormControl, InputLabel, Chip, OutlinedInput, Box, CircularProgress, Snackbar, Alert } from "@mui/material"
 import TaskDetailsDialog from "./TaskDetailsDialog"
+import EditTaskModal from "./EditTaskModal"
 
 // Hardcoded colors for teams mapped to vibrant Celestial Navigator Theme colors
 const TEAM_COLORS = {
@@ -206,7 +207,9 @@ function TaskNode({ data }) {
                     task={task}
                     onClose={() => setShowProgresos(false)}
                     teams={data.teams || []}
+                    profiles={data.profiles || []}
                     onTaskUpdated={data.onTaskUpdated}
+                    onTaskDeleted={data.onTaskDeleted}
                 />
             )}
 
@@ -243,7 +246,20 @@ const PRIORITY_META = {
 // Define nodeTypes outside the component to prevent React re-renders
 const nodeTypes = { taskNode: TaskNode }
 
-export default function TaskFlowchart() {
+export default function TaskFlowchart({
+    externalTasks,
+    externalTeams,
+    externalProfiles,
+    externalShowCompleted,
+    externalOnTaskUpdated,
+    externalOnTaskCreated,
+    searchQuery = "",
+    teamFilter = "todos",
+    priorityFilter = "todos",
+    statusFilter = "todos",
+    onlyMine = false,
+    currentUserId
+}) {
     const [tasks, setTasks] = useState([])
     const [teams, setTeams] = useState([])
     const [selectedTask, setSelectedTask] = useState(null)
@@ -259,11 +275,88 @@ export default function TaskFlowchart() {
     const [expandedNodes, setExpandedNodes] = useState(new Set())
     const [toast, setToast] = useState({ open: false, message: "", severity: "success" })
 
-    // Load initial data
+    // Sync external props with local states dynamically
     useEffect(() => {
-        loadInitialData()
+        if (externalTeams && externalTeams.length > 0) {
+            setTeams(externalTeams)
+        }
+    }, [externalTeams])
+
+    useEffect(() => {
+        if (externalProfiles && externalProfiles.length > 0) {
+            setProfiles(externalProfiles)
+        }
+    }, [externalProfiles])
+
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0) {
+            setTasks(externalTasks)
+            // Update node tasks in-place to keep them synchronized without resetting positions
+            setNodes(nds => {
+                const updated = nds.map(n => {
+                    const extTask = externalTasks.find(t => t.id.toString() === n.id)
+                    if (extTask) {
+                        return {
+                            ...n,
+                            data: { ...n.data, label: extTask.title, task: extTask }
+                        }
+                    }
+                    return n
+                })
+
+                // Identify root goals from externalTasks that are not in the graph nodes
+                const goals = externalTasks.filter(t => t.desbloquea === null)
+                const newNodes = []
+                goals.forEach((task, index) => {
+                    if (!updated.some(n => n.id === task.id.toString())) {
+                        newNodes.push(buildNode(
+                            task,
+                            { x: (updated.length + newNodes.length) * 250, y: 0 },
+                            externalTeams || teams,
+                            externalProfiles || profiles
+                        ))
+                    }
+                })
+
+                if (newNodes.length > 0) {
+                    return resolveCollisions([...updated, ...newNodes], {
+                        maxIterations: Infinity,
+                        overlapThreshold: 0.5,
+                        margin: 15,
+                    })
+                }
+                return updated
+            })
+        }
+    }, [externalTasks])
+
+    useEffect(() => {
+        if (externalShowCompleted !== undefined) {
+            setShowCompleted(externalShowCompleted)
+        }
+    }, [externalShowCompleted])
+
+    // Load initial data or populate from external props
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0) {
+            // Build root goals initially from external tasks
+            const goals = externalTasks.filter(t => t.desbloquea === null)
+            const initialNodes = goals.map((task, index) => buildNode(task, { x: index * 250, y: 0 }, externalTeams || teams, externalProfiles || profiles))
+            setNodes(initialNodes)
+        } else {
+            loadInitialData()
+        }
         checkPermissions()
     }, [])
+
+    // Synchronize goals if externalTasks becomes loaded after mounting
+    useEffect(() => {
+        if (externalTasks && externalTasks.length > 0 && nodes.length === 0) {
+            const goals = externalTasks.filter(t => t.desbloquea === null)
+            const initialNodes = goals.map((task, index) => buildNode(task, { x: index * 250, y: 0 }, externalTeams || teams, externalProfiles || profiles))
+            setNodes(initialNodes)
+        }
+    }, [externalTasks, nodes.length])
 
     async function checkPermissions() {
         const has = await hasPermiso(3)
@@ -296,6 +389,19 @@ export default function TaskFlowchart() {
         setTasks(prev => prev.map(t => t.id === updatedTask.id ? updatedTask : t))
         // Deselect if completing the currently selected task (it will be hidden)
         if (updatedTask.status === "completado") setSelectedTask(null)
+
+        // Propagate updates to external parent state
+        if (externalOnTaskUpdated) {
+            externalOnTaskUpdated(updatedTask)
+        }
+    }
+
+    function handleTaskDeleted(taskId) {
+        setNodes(nds => nds.filter(n => n.id !== taskId.toString()))
+        setEdges(eds => eds.filter(e => e.source !== taskId.toString() && e.target !== taskId.toString()))
+        setTasks(prev => prev.filter(t => t.id !== taskId))
+        setSelectedTask(null)
+        if (externalOnTaskUpdated) externalOnTaskUpdated({ id: taskId, _deleted: true })
     }
 
     // Keep selectedTaskId and canEdit fresh on every node whenever they change
@@ -315,6 +421,7 @@ export default function TaskFlowchart() {
                 teams: teamsData || teams,
                 profiles: profilesData || profiles,
                 onTaskUpdated: handleTaskUpdated,
+                onTaskDeleted: handleTaskDeleted,
                 selectedTaskId: selectedId ?? selectedTask?.id ?? null,
                 canEdit: canCreateGoal,
             },
@@ -468,21 +575,71 @@ export default function TaskFlowchart() {
         })
     }
 
-    // Filter out completed nodes when toggle is OFF
-    const visibleNodes = showCompleted
-        ? nodes
-        : nodes.map(n => n.data?.task?.status === "completado"
-            ? { ...n, hidden: true }
-            : n
-        )
+    // Detect if current user is main assignee or participant
+    const isUserTask = useCallback((task) => {
+        if (!currentUserId) return false
+        if (task.assigned_to === currentUserId) return true
+        if (task.tasks_profiles && task.tasks_profiles.some(tp => tp.id_profile === currentUserId)) return true
+        return false
+    }, [currentUserId])
 
-    const visibleEdges = showCompleted
-        ? edges
-        : edges.filter(e => {
-            const srcHidden = nodes.find(n => n.id === e.source)?.data?.task?.status === "completado"
-            const tgtHidden = nodes.find(n => n.id === e.target)?.data?.task?.status === "completado"
-            return !srcHidden && !tgtHidden
+    const matchesFilters = useCallback((task) => {
+        if (!task) return false
+
+        // Completed visibility
+        if (!showCompleted && task.status === "completado") return false
+
+        // Search query match (title or description)
+        if (searchQuery.trim() !== "") {
+            const q = searchQuery.toLowerCase()
+            const matchTitle = task.title?.toLowerCase().includes(q)
+            const matchDesc = task.description?.toLowerCase().includes(q)
+            if (!matchTitle && !matchDesc) return false
+        }
+
+        // Team filter
+        if (teamFilter !== "todos" && task.team_id !== Number(teamFilter)) {
+            return false
+        }
+
+        // Priority filter
+        if (priorityFilter !== "todos" && task.priority !== Number(priorityFilter)) {
+            return false
+        }
+
+        // Status filter
+        if (statusFilter !== "todos" && task.status !== statusFilter) {
+            return false
+        }
+
+        // Only Mine filter
+        if (onlyMine && !isUserTask(task)) {
+            return false
+        }
+
+        return true
+    }, [showCompleted, searchQuery, teamFilter, priorityFilter, statusFilter, onlyMine, isUserTask])
+
+    // Filter nodes based on showCompleted and all cockpit filters
+    const visibleNodes = useMemo(() => {
+        return nodes.map(n => {
+            const task = n.data?.task
+            const matches = matchesFilters(task)
+            return {
+                ...n,
+                hidden: !matches
+            }
         })
+    }, [nodes, matchesFilters])
+
+    // Hide edges if either source or target node is hidden
+    const visibleEdges = useMemo(() => {
+        return edges.filter(e => {
+            const srcNode = visibleNodes.find(n => n.id === e.source)
+            const tgtNode = visibleNodes.find(n => n.id === e.target)
+            return srcNode && !srcNode.hidden && tgtNode && !tgtNode.hidden
+        })
+    }, [edges, visibleNodes])
 
     function handlePaneClick() {
         setSelectedTask(null)
@@ -581,6 +738,7 @@ export default function TaskFlowchart() {
                                 setExpandedNodes(new Set())
                                 setEdges([])
                                 await loadInitialData()
+                                if (externalOnTaskCreated) externalOnTaskCreated(newTask)
                                 return
                             }
 
@@ -596,6 +754,7 @@ export default function TaskFlowchart() {
                                 animated: true
                             }
                             setEdges(prev => [...prev, newEdge])
+                            if (externalOnTaskCreated) externalOnTaskCreated(newTask)
                         }}
                         teams={teams}
                         profiles={profiles}
@@ -797,180 +956,4 @@ function CreateTaskModal({ unlockedTask, onClose, onCreated, teams, profiles }) 
         </Dialog>
     )
 }
-
-function EditTaskModal({ task, teams, profiles, onClose, onUpdated }) {
-    const [title, setTitle] = useState(task.title || "")
-    const [description, setDescription] = useState(task.description || "")
-    const [status, setStatus] = useState(task.status || "pendiente")
-    const [priority, setPriority] = useState(task.priority ?? "")
-    const [teamId, setTeamId] = useState(task.team_id ?? "")
-    const [assignedTo, setAssignedTo] = useState(task.assigned_to || "")
-    const [dueDate, setDueDate] = useState(task.due_date || "")
-    const [participantIds, setParticipantIds] = useState(
-        (task.tasks_profiles || []).map(tp => tp.id_profile)
-    )
-    const [saving, setSaving] = useState(false)
-    const [id_usuario, setIdUsuario] = useState(null)
-
-    useEffect(() => {
-        createClient().auth.getSession().then(({ data: { session } }) => {
-            if (session?.user?.id) setIdUsuario(session.user.id)
-        })
-    }, [])
-
-    async function handleSubmit(e) {
-        e.preventDefault()
-        setSaving(true)
-
-        const { task: updated, error } = await updateTask(task.id, {
-            title,
-            description: description || null,
-            status,
-            priority: priority === "" ? null : Number(priority),
-            team_id: teamId || null,
-            assigned_to: assignedTo || null,
-            due_date: dueDate || null,
-            last_edited_by: id_usuario,
-            updated_at: new Date().toISOString(),
-        })
-
-        if (error) {
-            setSaving(false)
-            console.error(error)
-            if (error.code === "42501") {
-                alert("No tienes permitido editar esta tarea.")
-            } else {
-                alert("Error actualizando la tarea: " + error.message)
-            }
-            return
-        }
-
-        if (!updated) {
-            setSaving(false)
-            alert("No tienes permitido editar esta tarea.")
-            return
-        }
-
-        const { error: syncError } = await syncTaskProfiles(task.id, participantIds)
-        if (syncError) {
-            console.error("Error syncing participants:", syncError)
-            alert("Tarea actualizada, pero hubo un error actualizando participantes.")
-        }
-
-        updated.tasks_profiles = participantIds.map(pid => {
-            const prof = (profiles || []).find(p => p.id === pid)
-            return prof
-                ? { id_profile: pid, profiles: { id: prof.id, full_name: prof.full_name, username: prof.username, avatar_url: prof.avatar_url } }
-                : { id_profile: pid, profiles: null }
-        })
-
-        setSaving(false)
-        onUpdated(updated)
-    }
-
-    return (
-        <Dialog open={true} onClose={onClose} fullWidth maxWidth="sm">
-            <DialogTitle>Editar Tarea</DialogTitle>
-            <form onSubmit={handleSubmit}>
-                <DialogContent style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-                    <TextField
-                        autoFocus
-                        label="Título"
-                        fullWidth
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        required
-                    />
-                    <TextField
-                        label="Descripción"
-                        fullWidth
-                        multiline
-                        minRows={2}
-                        maxRows={5}
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                    />
-                    <FormControl fullWidth>
-                        <InputLabel>Estado</InputLabel>
-                        <Select value={status} label="Estado" onChange={(e) => setStatus(e.target.value)}>
-                            <MenuItem value="pendiente">Pendiente</MenuItem>
-                            <MenuItem value="en_progreso">En Progreso</MenuItem>
-                            <MenuItem value="completado">Completado</MenuItem>
-                        </Select>
-                    </FormControl>
-                    <FormControl fullWidth>
-                        <InputLabel>Prioridad</InputLabel>
-                        <Select value={priority} label="Prioridad" onChange={(e) => setPriority(e.target.value)}>
-                            <MenuItem value=""><em>Sin prioridad</em></MenuItem>
-                            <MenuItem value={1}>Alta</MenuItem>
-                            <MenuItem value={2}>Media</MenuItem>
-                            <MenuItem value={3}>Baja</MenuItem>
-                        </Select>
-                    </FormControl>
-                    <FormControl fullWidth>
-                        <InputLabel>Equipo</InputLabel>
-                        <Select value={teamId} label="Equipo" onChange={(e) => setTeamId(e.target.value)}>
-                            <MenuItem value=""><em>Sin equipo</em></MenuItem>
-                            {teams.map((t) => (
-                                <MenuItem key={t.id} value={t.id}>{t.name}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    <FormControl fullWidth>
-                        <InputLabel>Asignado a</InputLabel>
-                        <Select value={assignedTo} label="Asignado a" onChange={(e) => setAssignedTo(e.target.value)}>
-                            <MenuItem value=""><em>Sin asignar</em></MenuItem>
-                            {(profiles || []).map((p) => (
-                                <MenuItem key={p.id} value={p.id}>{p.full_name || p.username || "Usuario"}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    <FormControl fullWidth>
-                        <InputLabel id="edit-participants-label">Participantes</InputLabel>
-                        <Select
-                            labelId="edit-participants-label"
-                            multiple
-                            value={participantIds}
-                            onChange={(e) => {
-                                const { target: { value } } = e
-                                setParticipantIds(typeof value === 'string' ? value.split(',') : value)
-                            }}
-                            input={<OutlinedInput label="Participantes" />}
-                            renderValue={(selected) => (
-                                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 0.5 }}>
-                                    {selected.map((value) => {
-                                        const profile = (profiles || []).find(p => p.id === value)
-                                        return (
-                                            <Chip key={value} label={profile?.full_name || profile?.username || "Usuario"} />
-                                        )
-                                    })}
-                                </Box>
-                            )}
-                            MenuProps={{ PaperProps: { style: { maxHeight: 224, width: 250 } } }}
-                        >
-                            {(profiles || []).map((p) => (
-                                <MenuItem key={p.id} value={p.id}>
-                                    {p.full_name || p.username || "Usuario"}
-                                </MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                    <TextField
-                        label="Fecha límite"
-                        type="date"
-                        fullWidth
-                        value={dueDate}
-                        onChange={(e) => setDueDate(e.target.value)}
-                        slotProps={{ inputLabel: { shrink: true } }}
-                    />
-                </DialogContent>
-                <DialogActions style={{ padding: 24 }}>
-                    <Button onClick={onClose} variant="outlined" color="inherit" disabled={saving}>Cancelar</Button>
-                    <Button type="submit" variant="contained" color="primary" disabled={saving}>
-                        {saving ? "Guardando..." : "Guardar"}
-                    </Button>
-                </DialogActions>
-            </form>
-        </Dialog>
-    )
-}
+

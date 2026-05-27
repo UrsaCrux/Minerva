@@ -949,6 +949,176 @@
     letter-spacing: 0.03em;
 }
 
+/* ── Edit Task Button ── */
+.td_edit_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: var(--surface-container-high);
+    color: var(--primary);
+    border: 1px solid rgba(159, 163, 255, 0.25);
+    border-radius: 0.75rem;
+    font-size: 0.84rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.td_edit_btn:hover {
+    background: var(--surface-container-highest);
+    border-color: rgba(159, 163, 255, 0.5);
+    box-shadow: 0 0 10px rgba(159, 163, 255, 0.12);
+}
+
+/* ── Delete Task Button ── */
+.td_delete_btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 7px 14px;
+    background: transparent;
+    color: var(--error);
+    border: 1px solid rgba(253, 111, 133, 0.25);
+    border-radius: 0.75rem;
+    font-size: 0.84rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, box-shadow 0.15s;
+}
+
+.td_delete_btn:hover {
+    background: rgba(253, 111, 133, 0.1);
+    border-color: rgba(253, 111, 133, 0.45);
+    box-shadow: 0 0 10px rgba(253, 111, 133, 0.12);
+}
+
+/* ── Delete Confirmation Modal ── */
+.td_confirm_overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(13, 13, 28, 0.65);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    border-radius: 16px;
+    animation: td_confirm_fadein 0.15s ease;
+}
+
+@keyframes td_confirm_fadein {
+    from { opacity: 0; }
+    to   { opacity: 1; }
+}
+
+.td_confirm_modal {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 88%;
+    max-width: 340px;
+    background: var(--surface-container);
+    border: 1px solid rgba(253, 111, 133, 0.25);
+    border-radius: 16px;
+    padding: 28px 24px 22px;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), 0 0 16px rgba(253, 111, 133, 0.08);
+    animation: td_confirm_scalein 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes td_confirm_scalein {
+    from { transform: scale(0.88); opacity: 0; }
+    to   { transform: scale(1);    opacity: 1; }
+}
+
+.td_confirm_icon {
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background: rgba(253, 111, 133, 0.12);
+    border: 1px solid rgba(253, 111, 133, 0.3);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--error);
+    margin-bottom: 4px;
+}
+
+.td_confirm_title {
+    font-family: var(--font-display);
+    font-size: 1.05rem;
+    font-weight: 700;
+    color: var(--on-surface);
+    text-align: center;
+}
+
+.td_confirm_body {
+    font-size: 0.84rem;
+    color: var(--on-surface-variant);
+    text-align: center;
+    line-height: 1.5;
+    padding: 0 4px;
+}
+
+.td_confirm_actions {
+    display: flex;
+    gap: 10px;
+    width: 100%;
+    margin-top: 4px;
+}
+
+.td_confirm_cancel_btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 0.75rem;
+    border: 1px solid rgba(69, 69, 100, 0.35);
+    background: var(--surface-container-high);
+    color: var(--on-surface-variant);
+    font-size: 0.84rem;
+    font-family: var(--font-body);
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.15s;
+}
+
+.td_confirm_cancel_btn:hover:not(:disabled) {
+    background: var(--surface-container-highest);
+}
+
+.td_confirm_cancel_btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.td_confirm_delete_btn {
+    flex: 1;
+    padding: 9px 0;
+    border-radius: 0.75rem;
+    border: none;
+    background: var(--error);
+    color: #fff;
+    font-size: 0.84rem;
+    font-family: var(--font-body);
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s, box-shadow 0.15s;
+    box-shadow: 0 4px 12px rgba(253, 111, 133, 0.3);
+}
+
+.td_confirm_delete_btn:hover:not(:disabled) {
+    opacity: 0.88;
+    box-shadow: 0 6px 18px rgba(253, 111, 133, 0.4);
+}
+
+.td_confirm_delete_btn:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
 /* ── Completed task: tooltip tint ── */
 .flowchart_tooltip--completed {
     background: rgba(10, 31, 26, 0.98);
@@ -1611,3 +1781,482 @@
 .fc-connectGcal-button:hover .bi-google {
     color: var(--primary) !important;
 }
+
+/* ══════════════════════════════════════════════
+   Tareas Unified Cockpit View & List Styles
+   ══════════════════════════════════════════════ */
+
+.tareas_viewport_container {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    width: 100%;
+    background: var(--surface);
+    overflow: hidden;
+}
+
+.tareas_header_cockpit {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 16px 24px;
+    background: var(--surface-container-low);
+    border-radius: 12px 12px 0 0;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    margin-bottom: 2px;
+    position: relative;
+    gap: 24px;
+}
+
+.tareas_cockpit_left {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex: 1;
+    flex-wrap: wrap;
+}
+
+.tareas_header_cockpit::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--primary), var(--secondary), transparent);
+}
+
+.tareas_header_title {
+    font-family: var(--font-display);
+    font-size: 1.35rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, #fff 30%, var(--primary) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin: 0 0 2px 0;
+    letter-spacing: -0.01em;
+}
+
+.tareas_header_subtitle {
+    font-family: var(--font-body);
+    font-size: 0.8rem;
+    color: var(--on-surface-variant);
+    margin: 0;
+}
+
+.tareas_header_controls {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 16px;
+}
+
+.tareas_toggle_container {
+    display: flex;
+    background: var(--surface-container-lowest);
+    border-radius: 30px;
+    padding: 3px;
+    border: 1px solid rgba(69, 69, 100, 0.15);
+}
+
+.tareas_toggle_btn {
+    background: transparent;
+    border: none;
+    border-radius: 20px;
+    padding: 6px 14px;
+    color: var(--on-surface-variant);
+    cursor: pointer;
+    transition: all 0.2s ease;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--font-display);
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+.tareas_toggle_btn:hover {
+    color: var(--on-surface);
+}
+
+.tareas_toggle_btn--active {
+    background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+    color: var(--on-primary) !important;
+    box-shadow: 0 2px 10px rgba(159, 163, 255, 0.35);
+}
+
+.tareas_header_completed_toggle {
+    margin: 0;
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
+    box-shadow: none !important;
+}
+
+.tareas_view_content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding: 2px 0 0 0;
+}
+
+/* ── TaskList Panel ── */
+.task_list_container {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface);
+    overflow: hidden;
+}
+
+/* Google Tasks-style: horizontal scroll row of columns */
+.task_list_columns_row {
+    display: flex;
+    flex-direction: row;
+    gap: 16px;
+    padding: 16px 4px 20px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    align-items: flex-start;
+    flex: 1;
+}
+
+.task_list_columns_row::-webkit-scrollbar {
+    height: 6px;
+}
+.task_list_columns_row::-webkit-scrollbar-thumb {
+    background: var(--surface-container-highest);
+    border-radius: 4px;
+}
+.task_list_columns_row::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Individual group column */
+.task_list_column {
+    min-width: 280px;
+    width: 280px;
+    flex-shrink: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-container-low);
+    border-radius: 12px;
+    border: var(--ghost-border);
+    max-height: calc(100vh - 220px);
+    overflow: hidden;
+    position: relative;
+}
+
+/* Column top-glow using CSS custom property --col-accent */
+.task_list_column::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: linear-gradient(to right, var(--col-accent, var(--primary)), transparent);
+    border-radius: 12px 12px 0 0;
+    z-index: 1;
+}
+
+.task_list_column_header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 16px 12px;
+    flex-shrink: 0;
+    gap: 8px;
+}
+
+.task_list_column_title {
+    font-family: var(--font-display);
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--on-surface);
+    line-height: 1.3;
+    word-break: break-word;
+}
+
+.task_list_column_count {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    color: var(--col-accent, var(--primary));
+    background: rgba(159, 163, 255, 0.1);
+    border: 1px solid rgba(159, 163, 255, 0.15);
+    border-radius: 999px;
+    padding: 2px 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+}
+
+.task_list_column_body {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 0 12px 16px;
+    overflow-y: auto;
+    flex: 1;
+}
+
+.task_list_column_body::-webkit-scrollbar {
+    width: 4px;
+}
+.task_list_column_body::-webkit-scrollbar-thumb {
+    background: var(--surface-container-highest);
+    border-radius: 4px;
+}
+.task_list_column_body::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* Glow on owned task cards */
+.task_mini_card--mine {
+    border-left: 3px solid var(--primary) !important;
+    box-shadow: inset 3px 0 0 var(--primary), 0 0 10px rgba(159, 163, 255, 0.06) !important;
+}
+
+.task_list_empty {
+    text-align: center;
+    padding: 48px !important;
+    color: var(--on-surface-variant);
+    font-size: 0.9rem;
+    font-style: italic;
+}
+
+/* ══════════════════════════════════════════════
+   Cockpit Filters, Sorting, Grouping & Mobile Stacks
+   ══════════════════════════════════════════════ */
+
+.tareas_header_meta_row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    gap: 16px;
+}
+
+.tareas_header_filter_bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    width: 100%;
+    padding-top: 14px;
+    margin-top: 10px;
+    border-top: 1px solid rgba(69, 69, 100, 0.12);
+}
+
+.tareas_search_box {
+    display: flex;
+    align-items: center;
+    background: var(--surface-container-lowest);
+    border-radius: 30px;
+    padding: 6px 14px;
+    min-width: 200px;
+    flex: 1;
+    border: 1px solid rgba(69, 69, 100, 0.2);
+    transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.tareas_search_box:focus-within {
+    border-color: var(--primary);
+    box-shadow: 0 0 10px rgba(159, 163, 255, 0.25);
+}
+
+.tareas_search_icon {
+    color: var(--on-surface-variant);
+    margin-right: 8px;
+    flex-shrink: 0;
+}
+
+.tareas_search_input {
+    background: transparent;
+    border: none;
+    color: var(--on-surface);
+    outline: none;
+    font-size: 0.82rem;
+    width: 100%;
+    font-family: var(--font-body);
+}
+
+.tareas_filters_group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tareas_filter_select_wrapper {
+    display: flex;
+    align-items: center;
+    background: var(--surface-container-lowest);
+    border-radius: 30px;
+    padding: 6px 14px;
+    border: 1px solid rgba(69, 69, 100, 0.2);
+    position: relative;
+}
+
+.tareas_select_icon {
+    color: var(--on-surface-variant);
+    margin-right: 6px;
+    flex-shrink: 0;
+}
+
+.tareas_cockpit_select {
+    background: transparent;
+    border: none;
+    color: var(--on-surface);
+    outline: none;
+    font-size: 0.82rem;
+    font-family: var(--font-body);
+    font-weight: 500;
+    cursor: pointer;
+    padding-right: 4px;
+}
+
+.tareas_cockpit_select option {
+    background: var(--surface-container);
+    color: var(--on-surface);
+    border: none;
+}
+
+.tareas_cockpit_select--highlight {
+    color: var(--primary);
+    font-weight: 600;
+}
+
+.tareas_my_missions_btn {
+    background: rgba(255, 255, 255, 0.03);
+    border: 1px solid rgba(69, 69, 100, 0.2);
+    border-radius: 30px;
+    padding: 6px 14px;
+    color: var(--on-surface-variant);
+    font-family: var(--font-display);
+    font-size: 0.82rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.tareas_my_missions_btn:hover {
+    color: var(--on-surface);
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.tareas_my_missions_btn--active {
+    background: rgba(159, 163, 255, 0.12) !important;
+    border-color: var(--primary) !important;
+    color: var(--primary) !important;
+    box-shadow: 0 0 8px rgba(159, 163, 255, 0.18);
+}
+
+/* List view controls sub-panel — cockpit secondary bar */
+.tareas_list_controls_group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+.tareas_list_subpanel {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px 20px;
+    background: var(--surface-container-low);
+    position: relative;
+    flex-wrap: wrap;
+}
+
+/* Thin luminous top + bottom hairlines to frame the sub-panel */
+.tareas_list_subpanel::before,
+.tareas_list_subpanel::after {
+    content: '';
+    position: absolute;
+    left: 20px;
+    right: 20px;
+    height: 1px;
+    background: linear-gradient(to right, var(--primary), var(--secondary), transparent);
+    opacity: 0.15;
+}
+.tareas_list_subpanel::before { top: 0; }
+.tareas_list_subpanel::after  { bottom: 0; }
+
+.tareas_list_subpanel_label {
+    font-family: var(--font-display);
+    font-size: 0.72rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--on-surface-variant);
+    white-space: nowrap;
+    margin-right: 4px;
+    opacity: 0.7;
+}
+
+/* ── Mobile Responsive Overrides (max-width: 768px) ── */
+@media (max-width: 768px) {
+    .tareas_header_cockpit {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 14px;
+        padding: 14px;
+    }
+
+    .tareas_cockpit_left {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 8px;
+        width: 100%;
+    }
+
+    .tareas_header_controls {
+        flex-direction: column;
+        align-items: stretch;
+        width: 100%;
+        gap: 8px;
+    }
+
+    .tareas_search_box {
+        width: 100%;
+        min-width: 0;
+    }
+
+    .tareas_filters_group,
+    .tareas_list_controls_group {
+        width: 100%;
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+    }
+
+    .tareas_filter_select_wrapper,
+    .tareas_my_missions_btn,
+    .tareas_cockpit_select {
+        width: 100%;
+    }
+
+    .tareas_cockpit_select {
+        text-align: center;
+    }
+
+    /* Columns stack vertically on mobile */
+    .task_list_columns_row {
+        flex-direction: column;
+        overflow-x: hidden;
+        overflow-y: auto;
+        padding: 12px;
+    }
+
+    .task_list_column {
+        width: 100%;
+        min-width: unset;
+        max-height: none;
+    }
+}
+
