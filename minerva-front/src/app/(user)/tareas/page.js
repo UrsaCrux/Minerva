@@ -120,7 +120,6 @@ export default function TareasPage() {
             {/* Unified Space Cockpit Control Panel */}
             {/* Unified Space Cockpit Control Panel */}
             <div className="tareas_header_cockpit">
-                {/* Left Side: Search Telemetry & Filters (Flexing to take maximum space) */}
                 <div className="tareas_cockpit_left">
                     {/* Search Field */}
                     <div className="tareas_search_box">
